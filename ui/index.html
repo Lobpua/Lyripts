@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Lyripts 2.0</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Custom Compact Frameless Titlebar -->
+    <header class="titlebar">
+      <div class="tb-left">
+        <button id="btn-refresh" class="tb-btn" type="button" title="Обновить мониторы" aria-label="Обновить">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+        </button>
+        <button id="btn-native" class="tb-btn" type="button" title="Сбросить в Native" aria-label="Native">
+          <svg class="icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 11V9h2M17 13v2h-2"/></svg>
+        </button>
+        <button id="btn-about" class="tb-btn" type="button" title="О программе" aria-label="О программе">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+        </button>
+        <div class="tb-drag pywebview-drag-region"></div>
+      </div>
+
+      <div class="tb-center pywebview-drag-region">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="3" y="3" width="8" height="8" rx="2" fill="#B7C4FF"/>
+          <rect x="13" y="3" width="8" height="8" rx="4" fill="#6989FF"/>
+          <rect x="3" y="13" width="8" height="8" rx="4" fill="#6989FF"/>
+          <rect x="13" y="13" width="8" height="8" rx="2" fill="#B7C4FF"/>
+        </svg>
+        <span class="tb-brand">Lyripts</span>
+        <span class="tb-ver">2.0</span>
+      </div>
+
+      <div class="tb-right">
+        <div class="tb-drag pywebview-drag-region"></div>
+        <button id="win-min" class="tb-btn tb-win" type="button" aria-label="Свернуть">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+        </button>
+        <button id="win-max" class="tb-btn tb-win" type="button" aria-label="Развернуть">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="5" y="5" width="14" height="14" rx="1.5"/></svg>
+        </button>
+        <button id="win-close" class="tb-btn tb-win tb-close" type="button" aria-label="Закрыть">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+      <!-- Shared Top Navigation + Contextual Right Pill -->
+      <div class="top-row">
+        <nav class="tab-bar" role="tablist" aria-label="Навигация">
+          <button class="tab-btn active" role="tab" data-tab="resolution" aria-selected="true" type="button">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/></svg>
+            <span>Разрешение</span>
+          </button>
+          <button class="tab-btn" role="tab" data-tab="clicker" aria-selected="false" type="button">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M9 9l5 12 1.8-5.2L21 14 9 9z"/><path d="M7.2 2.2L8 5.1M5.1 8l-2.9-.8M14 4.1L12 6M6 12l-1.9 2"/></svg>
+            <span>Автокликер</span>
+          </button>
+          <button class="tab-btn" role="tab" data-tab="profiles" aria-selected="false" type="button">
+            <svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="5"/><path d="M7 12h4M9 10v4M15 11h.01M17.5 13h.01"/></svg>
+            <span>Профили</span>
+          </button>
+        </nav>
+
+        <!-- Right slot changes cleanly by active tab -->
+        <div id="slot-resolution" class="select-wrap">
+          <select id="monitor-select" class="mon-select" aria-label="Выбор монитора"></select>
+          <svg class="icon icon-sm chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>
+        </div>
+
+        <div id="slot-clicker" class="emergency-pill" hidden>
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+          <span id="emergency-label">Экстренная остановка: F8</span>
+        </div>
+
+        <div id="slot-profiles" class="watcher-pill" hidden>
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7z"/></svg>
+          <span id="watcher-label">Авто-слежение: готово</span>
+        </div>
+      </div>
+
+      <!-- Tab 1: Resolution Switcher (Variant A) -->
+      <section id="panel-resolution" class="tab-panel">
+        <div class="status-bar">
+          <div class="status-readout">
+            <span id="active-res" class="active-res tabular">2560 × 1440</span>
+            <span id="active-ratio" class="ratio-badge">16:9</span>
+            <span id="active-hz" class="hz-lock-badge tabular">
+              <svg class="icon icon-sm" viewBox="0 0 24 24"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>
+              <span id="active-hz-text">200 Hz LOCKED</span>
+            </span>
+          </div>
+
+          <div class="filter-group" role="group" aria-label="Фильтр соотношения сторон">
+            <button class="filter-chip active" data-filter="all" type="button">Все</button>
+            <button class="filter-chip" data-filter="4:3" type="button">4:3</button>
+            <button class="filter-chip" data-filter="16:9" type="button">16:9</button>
+            <button class="filter-chip" data-filter="16:10" type="button">16:10</button>
+            <button class="filter-chip" data-filter="5:4" type="button">5:4</button>
+          </div>
+        </div>
+
+        <div id="preset-grid" class="preset-grid" aria-label="Пресеты разрешения"></div>
+      </section>
+
+      <!-- Tab 2: AutoClicker (Variant C) -->
+      <section id="panel-clicker" class="tab-panel" hidden>
+        <article id="master-card" class="master-card">
+          <div class="master-left">
+            <div class="master-icon">
+              <svg class="icon icon-lg" viewBox="0 0 24 24"><path d="M13 2L3 14h8l-1 8 10-12h-8l1-8z"/></svg>
+            </div>
+            <div>
+              <h2 id="master-title" class="master-title">Автокликер: Выкл</h2>
+              <p id="master-sub" class="master-sub">Нажмите переключатель, чтобы активировать перехват триггера</p>
+            </div>
+          </div>
+          <button id="master-toggle" class="switch switch-lg" type="button" role="switch" aria-checked="false" aria-label="Переключить автокликер">
+            <span class="switch-thumb"></span>
+          </button>
+        </article>
+
+        <div class="bento-2">
+          <!-- Left Card -->
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title-row">
+                <svg class="icon accent-icon" viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="6"/><path d="M12 7v4"/></svg>
+                <span>Триггер</span>
+              </div>
+              <button id="trigger-btn" class="trigger-pill" type="button" title="Нажмите, чтобы переназначить кнопку">Mouse 4</button>
+            </div>
+
+            <div>
+              <div class="field-label" style="margin-bottom:6px">Кнопка клика</div>
+              <div class="seg-group seg-3" id="click-btn-group">
+                <button class="seg-btn active" data-click-btn="ЛКМ" type="button">ЛКМ</button>
+                <button class="seg-btn" data-click-btn="ПКМ" type="button">ПКМ</button>
+                <button class="seg-btn" data-click-btn="СКМ" type="button">СКМ</button>
+              </div>
+            </div>
+
+            <div>
+              <div class="field-label" style="margin-bottom:6px">Режим</div>
+              <div class="seg-group seg-2" id="mode-group">
+                <button class="seg-btn active-secondary" data-mode="Удержание" type="button">Удержание</button>
+                <button class="seg-btn" data-mode="Переключение" type="button">Переключение</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right Card -->
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title-row">
+                <svg class="icon accent-icon" viewBox="0 0 24 24"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+                <span>Скорость клика</span>
+              </div>
+              <span id="cps-readout" class="cps-readout tabular">16.7 CPS</span>
+            </div>
+
+            <div class="slider-block">
+              <input id="speed-slider" class="md-slider" type="range" min="15" max="250" value="60" step="1" aria-label="Интервал в миллисекундах">
+              <div class="interval-row">
+                <span class="field-label">Интервал</span>
+                <div style="display:flex;align-items:center;gap:6px">
+                  <input id="speed-input" class="num-input w-ms tabular" type="number" min="15" max="250" value="60" aria-label="Интервал мс">
+                  <span class="field-label" style="font-family:var(--font-mono)">мс</span>
+                </div>
+              </div>
+            </div>
+
+            <div id="rand-row" class="rand-card" role="button" tabindex="0">
+              <div class="rand-left">
+                <svg class="icon tertiary-icon" viewBox="0 0 24 24"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+                <span>Рандомизация ±15%</span>
+              </div>
+              <button id="rand-toggle" class="switch on" type="button" role="switch" aria-checked="true" aria-label="Рандомизация">
+                <span class="switch-thumb"></span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Tab 3: Game Profiles & Hotkeys -->
+      <section id="panel-profiles" class="tab-panel" hidden>
+        <div class="profiles-card">
+          <div class="card-head">
+            <div class="card-title-row">
+              <svg class="icon accent-icon" viewBox="0 0 24 24"><rect x="2" y="6" width="20" height="12" rx="5"/><path d="M7 12h4M9 10v4M15 11h.01M17.5 13h.01"/></svg>
+              <span>Игровые профили (авто-переключение)</span>
+            </div>
+            <button id="btn-scan-procs" class="btn-tonal" type="button">
+              <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+              <span>Процессы</span>
+            </button>
+          </div>
+
+          <div id="profiles-list" class="profiles-list"></div>
+
+          <div class="profile-add-bar">
+            <input id="pf-name" class="text-input" type="text" placeholder="Имя (CS2)">
+            <input id="pf-exe" class="text-input" list="procs-datalist" type="text" placeholder="Процесс (cs2.exe)">
+            <datalist id="procs-datalist"></datalist>
+            <input id="pf-w" class="num-input tabular" type="number" placeholder="1280" value="1280">
+            <span class="field-label">×</span>
+            <input id="pf-h" class="num-input tabular" type="number" placeholder="960" value="960">
+            <button id="btn-add-profile" class="btn-primary" type="button">Добавить</button>
+          </div>
+        </div>
+
+        <div class="hotkeys-card">
+          <div class="card-head">
+            <div class="card-title-row">
+              <svg class="icon accent-icon" viewBox="0 0 24 24"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>
+              <span>Глобальные хоткеи и трей</span>
+            </div>
+            <label class="toggle-inline muted">
+              <span>В трей при закрытии</span>
+              <button id="toggle-tray" class="switch" type="button" role="switch" aria-checked="false">
+                <span class="switch-thumb"></span>
+              </button>
+            </label>
+          </div>
+
+          <div class="hk-grid">
+            <div class="hk-field">
+              <span class="field-label">Автокликер</span>
+              <input id="hk-clicker" class="num-input" type="text" value="ctrl+alt+c">
+            </div>
+            <div class="hk-field">
+              <span class="field-label">Сброс в Native</span>
+              <input id="hk-native" class="num-input" type="text" value="ctrl+alt+0">
+            </div>
+            <div class="hk-field">
+              <span class="field-label">Пресет 1280×960</span>
+              <div style="display:flex;gap:4px">
+                <input id="hk-preset" class="num-input" style="flex:1;min-width:0" type="text" value="ctrl+alt+1">
+                <button id="btn-save-hk" class="btn-primary" style="padding:5px 10px" type="button">OK</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Footer for Resolution & Profiles tabs -->
+    <footer id="footer-resolution" class="footer-bar">
+      <div class="custom-res-row">
+        <input id="custom-w" class="num-input w-res tabular" type="number" min="320" max="7680" value="1920" placeholder="Ширина" aria-label="Ширина">
+        <span class="field-label" style="font-family:var(--font-mono)">×</span>
+        <input id="custom-h" class="num-input w-res tabular" type="number" min="200" max="4320" value="1080" placeholder="Высота" aria-label="Высота">
+        <button id="btn-apply-custom" class="btn-primary" type="button">Применить</button>
+        <button id="btn-save-preset" class="btn-tonal btn-icon-sq" type="button" title="Сохранить как пресет" aria-label="Сохранить пресет">
+          <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+        </button>
+      </div>
+
+      <div class="toggles-row">
+        <label class="toggle-inline">
+          <span>Max Hz</span>
+          <button id="toggle-maxhz" class="switch on" type="button" role="switch" aria-checked="true">
+            <span class="switch-thumb"></span>
+          </button>
+        </label>
+        <label class="toggle-inline muted">
+          <span>В реестр</span>
+          <button id="toggle-reg" class="switch" type="button" role="switch" aria-checked="false">
+            <span class="switch-thumb"></span>
+          </button>
+        </label>
+      </div>
+
+      <button id="mini-clicker-pill" class="mini-clicker-pill" type="button">
+        <svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M9 9l5 12 1.8-5.2L21 14 9 9z"/></svg>
+        <span id="mini-clicker-text">Кликер: Выкл</span>
+      </button>
+    </footer>
+
+    <!-- Footer for AutoClicker tab -->
+    <footer id="footer-clicker" class="footer-bar" hidden>
+      <div class="binding-line">
+        <svg class="icon accent-icon" viewBox="0 0 24 24"><path d="M4 17l6-6-6-6M12 19h8"/></svg>
+        <span id="binding-summary" class="tabular">Mouse 4 → ЛКМ · 60 мс (16.7 CPS) · Удержание · ±15%</span>
+      </div>
+      <span class="engine-tag">Win32 SendInput</span>
+    </footer>
+
+    <!-- About Modal -->
+    <div id="modal-about" class="modal-backdrop" hidden>
+      <div class="modal-card">
+        <div class="modal-head">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
+            <rect x="3" y="3" width="8" height="8" rx="2" fill="#B7C4FF"/>
+            <rect x="13" y="3" width="8" height="8" rx="4" fill="#6989FF"/>
+            <rect x="3" y="13" width="8" height="8" rx="4" fill="#6989FF"/>
+            <rect x="13" y="13" width="8" height="8" rx="2" fill="#B7C4FF"/>
+          </svg>
+          <div>
+            <h3 class="modal-title">Lyripts 2.0</h3>
+          </div>
+        </div>
+        <p id="about-credits" class="modal-body">навайбкожено Lobpua, Gemini 4 Neon 99% работы взял на себя</p>
+        <p class="modal-body" style="font-size:12px">Нативное переключение разрешения (Win32 API без QRes.exe), SendInput автокликер с защитой от самотриггера и авто-профили для игр.</p>
+        <div class="modal-actions">
+          <button id="btn-github" class="btn-tonal" type="button">GitHub</button>
+          <button id="btn-about-close" class="btn-primary" type="button">Закрыть</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 10-Second Safe Revert Modal -->
+    <div id="modal-revert" class="modal-backdrop" hidden>
+      <div class="modal-card">
+        <div class="modal-head" style="justify-content:space-between">
+          <h3 class="modal-title">Оставить разрешение?</h3>
+          <span id="revert-countdown" class="countdown-num tabular">10 с</span>
+        </div>
+        <p id="revert-desc" class="modal-body">Если изображение выглядит некорректно, настройки автоматически вернутся назад.</p>
+        <div class="modal-actions">
+          <button id="btn-revert-now" class="btn-tonal" type="button">Вернуть</button>
+          <button id="btn-revert-keep" class="btn-primary" type="button">Сохранить</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Snackbar -->
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
