@@ -16,7 +16,7 @@
   <img src="https://img.shields.io/badge/License-MIT-374475?style=for-the-badge" alt="MIT License" />
 </p>
 
-**[Скачать Lyripts.exe](https://github.com/Lobpua/Lyripts/releases/latest)** • [Возможности](#-возможности) • [Скриншоты](#-скриншоты) • [Сборка из исходников](#-сборка-из-исходников)
+**[Скачать Lyripts.exe](https://github.com/Lobpua/Lyripts/releases/latest)** • [Возможности](#возможности) • [Скриншоты](#скриншоты) • [Сборка из исходников](#сборка-из-исходников)
 
 </div>
 
