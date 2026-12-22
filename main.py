@@ -111,7 +111,27 @@ def main() -> None:
             except Exception:
                 pass
 
-    api = LyriptsAPI(config, clicker, watcher, hotkeys, on_quit=shutdown)
+    def get_pinned_presets() -> list[tuple[int, int]]:
+        out: list[tuple[int, int]] = []
+        for item in config.snapshot().get("pinned_presets", []):
+            parts = str(item).lower().split("x")
+            if len(parts) == 2 and parts[0].isdigit() and parts[1].isdigit():
+                out.append((int(parts[0]), int(parts[1])))
+        return out
+
+    def refresh_tray() -> None:
+        tray = tray_ref.get("tray")
+        if tray:
+            tray.update_menu()
+
+    api = LyriptsAPI(
+        config,
+        clicker,
+        watcher,
+        hotkeys,
+        on_quit=shutdown,
+        on_tray_refresh=refresh_tray,
+    )
     api_ref["api"] = api
 
     tray = TrayController(
@@ -121,6 +141,8 @@ def main() -> None:
         on_toggle_clicker=hk_toggle_clicker,
         is_clicker_armed=clicker.is_armed,
         on_quit=shutdown,
+        get_pinned_presets=get_pinned_presets,
+        on_apply_preset=hk_quick_preset,
     )
     tray_ref["tray"] = tray
 

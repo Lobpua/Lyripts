@@ -8,7 +8,7 @@
   const MOCK_STATE = {
     app: {
       name: "Lyripts",
-      version: "2.0.0",
+      version: "2.1.0",
       github: "https://github.com/Lobpua/Lyripts",
       credits: "навайбкожено Lobpua, Gemini 4 Neon 99% работы взял на себя",
     },
@@ -19,16 +19,16 @@
     selected_device: "\\\\.\\DISPLAY1",
     active_monitor: { device: "\\\\.\\DISPLAY1", num: "1", code: "ACR0F65", primary: true, width: 2560, height: 1440, hz: 200, aspect: "16:9", native_width: 2560, native_height: 1440, max_hz: 200 },
     presets: [
-      { w: 1440, h: 1080, ratio: "4:3", tag: "4:3 Stretched", builtin: true, supported: true, max_hz: 200, active: false },
-      { w: 1280, h: 960, ratio: "4:3", tag: "4:3 Stretched", builtin: true, supported: true, max_hz: 200, active: false },
-      { w: 1024, h: 768, ratio: "4:3", tag: "4:3 Classic", builtin: true, supported: true, max_hz: 200, active: false },
-      { w: 2560, h: 1440, ratio: "16:9", tag: "QHD Native", builtin: true, supported: true, max_hz: 200, active: true },
-      { w: 1920, h: 1080, ratio: "16:9", tag: "Full HD", builtin: true, supported: true, max_hz: 200, active: false },
-      { w: 1600, h: 900, ratio: "16:9", tag: "HD+", builtin: true, supported: true, max_hz: 200, active: false },
-      { w: 1280, h: 720, ratio: "16:9", tag: "HD", builtin: true, supported: true, max_hz: 200, active: false },
-      { w: 1680, h: 1050, ratio: "16:10", tag: "16:10 Wide", builtin: true, supported: true, max_hz: 200, active: false },
-      { w: 1440, h: 900, ratio: "16:10", tag: "16:10", builtin: true, supported: true, max_hz: 200, active: false },
-      { w: 1280, h: 1024, ratio: "5:4", tag: "5:4 Classic", builtin: true, supported: true, max_hz: 200, active: false },
+      { w: 1280, h: 960, ratio: "4:3", tag: "4:3 Stretched", builtin: true, pinned: true, supported: true, max_hz: 200, active: false },
+      { w: 1440, h: 1080, ratio: "4:3", tag: "4:3 Stretched", builtin: true, pinned: false, supported: true, max_hz: 200, active: false },
+      { w: 1024, h: 768, ratio: "4:3", tag: "4:3 Classic", builtin: true, pinned: false, supported: true, max_hz: 200, active: false },
+      { w: 2560, h: 1440, ratio: "16:9", tag: "QHD Native", builtin: true, pinned: false, supported: true, max_hz: 200, active: true },
+      { w: 1920, h: 1080, ratio: "16:9", tag: "Full HD", builtin: true, pinned: false, supported: true, max_hz: 200, active: false },
+      { w: 1600, h: 900, ratio: "16:9", tag: "HD+", builtin: true, pinned: false, supported: true, max_hz: 200, active: false },
+      { w: 1280, h: 720, ratio: "16:9", tag: "HD", builtin: true, pinned: false, supported: true, max_hz: 200, active: false },
+      { w: 1680, h: 1050, ratio: "16:10", tag: "16:10 Wide", builtin: true, pinned: false, supported: true, max_hz: 200, active: false },
+      { w: 1440, h: 900, ratio: "16:10", tag: "16:10", builtin: true, pinned: false, supported: true, max_hz: 200, active: false },
+      { w: 1280, h: 1024, ratio: "5:4", tag: "5:4 Classic", builtin: true, pinned: false, supported: true, max_hz: 200, active: false },
     ],
     lock_max_hz: true,
     persist_registry: false,
@@ -128,6 +128,21 @@
     }
   }
 
+  async function togglePin(w, h) {
+    if (hasApi()) {
+      const r = await window.pywebview.api.toggle_pin_preset(w, h);
+      applyState(r.state);
+      showToast(r.message, r.pinned ? "success" : "");
+      return;
+    }
+    const target = state.presets.find((x) => x.w === w && x.h === h);
+    if (!target) return;
+    target.pinned = !target.pinned;
+    state.presets.sort((a, b) => Number(Boolean(b.pinned)) - Number(Boolean(a.pinned)));
+    renderPresets();
+    showToast(target.pinned ? `Закреплено ${w}×${h}` : `Откреплено ${w}×${h}`);
+  }
+
   function renderPresets() {
     const grid = $("preset-grid");
     grid.innerHTML = "";
@@ -135,7 +150,8 @@
       if (currentFilter !== "all" && p.ratio !== currentFilter) return;
       const btn = document.createElement("button");
       btn.type = "button";
-      btn.className = "preset-tile" + (p.active ? " active" : "");
+      btn.className = "preset-tile" + (p.active ? " active" : "") + (p.pinned ? " pinned" : "");
+      btn.dataset.resKey = `${p.w}x${p.h}`;
       btn.disabled = !p.supported;
 
       const meta = document.createElement("div");
@@ -155,6 +171,18 @@
       badge.textContent = p.supported ? `${p.max_hz} Hz` : "N/A";
       right.appendChild(badge);
 
+      const pin = document.createElement("span");
+      pin.className = "preset-pin" + (p.pinned ? " pinned" : "");
+      pin.title = p.pinned ? "Открепить" : "Закрепить вверху";
+      pin.innerHTML = p.pinned
+        ? '<svg class="icon icon-sm" viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.5"><path d="M12 2.5l2.9 5.88 6.5.94-4.7 4.58 1.1 6.46L12 17.3l-5.8 3.06 1.1-6.46-4.7-4.58 6.5-.94z"/></svg>'
+        : '<svg class="icon icon-sm" viewBox="0 0 24 24"><path d="M12 2.5l2.9 5.88 6.5.94-4.7 4.58 1.1 6.46L12 17.3l-5.8 3.06 1.1-6.46-4.7-4.58 6.5-.94z"/></svg>';
+      pin.addEventListener("click", (e) => {
+        e.stopPropagation();
+        togglePin(p.w, p.h);
+      });
+      right.appendChild(pin);
+
       if (!p.builtin) {
         const del = document.createElement("span");
         del.className = "preset-del";
@@ -173,6 +201,10 @@
 
       btn.append(meta, right);
       btn.addEventListener("click", () => handlePresetClick(p.w, p.h));
+      btn.addEventListener("contextmenu", (e) => {
+        e.preventDefault();
+        togglePin(p.w, p.h);
+      });
       grid.appendChild(btn);
     });
   }

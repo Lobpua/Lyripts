@@ -24,12 +24,14 @@ class LyriptsAPI:
         watcher: Any,
         hotkeys: Any,
         on_quit: Callable[[], None],
+        on_tray_refresh: Callable[[], None] | None = None,
     ) -> None:
         self._config = config
         self._clicker = clicker
         self._watcher = watcher
         self._hotkeys = hotkeys
         self._on_quit = on_quit
+        self._on_tray_refresh = on_tray_refresh
         self._window: Any = None
         self._maximized = False
         self._selected_device: str = str(config.data.get("last_monitor", ""))
@@ -291,8 +293,32 @@ class LyriptsAPI:
             for p in self._config.data.get("custom_presets", [])
             if not (int(p["w"]) == w and int(p["h"]) == h)
         ]
+        key = f"{w}x{h}"
+        pinned = self._config.data.get("pinned_presets", [])
+        if key in pinned:
+            self._config.data["pinned_presets"] = [k for k in pinned if k != key]
         self._config.save()
+        if self._on_tray_refresh:
+            self._on_tray_refresh()
         return {"ok": True, "message": f"Удалён пресет {w}×{h}", "state": self.get_state()}
+
+    def toggle_pin_preset(self, width: int, height: int) -> dict[str, Any]:
+        w, h = int(width), int(height)
+        key = f"{w}x{h}"
+        pinned = [str(x).lower() for x in self._config.data.get("pinned_presets", [])]
+        if key in pinned:
+            pinned = [k for k in pinned if k != key]
+            is_pinned = False
+            msg = f"Откреплено {w}×{h}"
+        else:
+            pinned.append(key)
+            is_pinned = True
+            msg = f"Закреплено {w}×{h}"
+        self._config.data["pinned_presets"] = pinned
+        self._config.save()
+        if self._on_tray_refresh:
+            self._on_tray_refresh()
+        return {"ok": True, "pinned": is_pinned, "message": msg, "state": self.get_state()}
 
     # ---- clicker
     def toggle_clicker(self) -> dict[str, Any]:

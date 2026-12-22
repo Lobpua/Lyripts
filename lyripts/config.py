@@ -29,6 +29,7 @@ DEFAULT_CONFIG: dict[str, Any] = {
     "minimize_to_tray": False,
     "last_monitor": "",
     "custom_presets": [],
+    "pinned_presets": [],
     "clicker": {
         "trigger": "mouse4",
         "button": "ЛКМ",
@@ -126,6 +127,8 @@ class Config:
 
     def all_presets(self) -> list[dict[str, Any]]:
         with self._lock:
+            pinned_list = [str(x).lower() for x in self.data.get("pinned_presets", [])]
+            pinned_order = {key: idx for idx, key in enumerate(pinned_list)}
             out = copy.deepcopy(BUILT_IN_PRESETS)
             seen = {(p["w"], p["h"]) for p in out}
             for p in self.data.get("custom_presets", []):
@@ -141,4 +144,12 @@ class Config:
                         }
                     )
                     seen.add(key)
-            return out
+
+            for p in out:
+                pkey = f"{p['w']}x{p['h']}"
+                p["pinned"] = pkey in pinned_order
+
+            pinned_items = [p for p in out if p["pinned"]]
+            pinned_items.sort(key=lambda p: pinned_order[f"{p['w']}x{p['h']}"])
+            unpinned_items = [p for p in out if not p["pinned"]]
+            return pinned_items + unpinned_items
